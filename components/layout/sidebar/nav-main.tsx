@@ -93,16 +93,15 @@ export const navItems: NavGroup[] = [
         icon: ChartPieIcon
       },
       {
-        title: "E-commerce",
+        title: "News",
         href: "#",
         icon: ShoppingBagIcon,
         items: [
           { title: "Dashboard", href: "/dashboard/ecommerce" },
-          { title: "Product List", href: "/dashboard/pages/products" },
-          { title: "Product Detail", href: "/dashboard/pages/products/1" },
-          { title: "Add Product", href: "/dashboard/pages/products/create" },
-          { title: "Order List", href: "/dashboard/pages/orders" },
-          { title: "Order Detail", href: "/dashboard/pages/orders/detail" }
+          { title: "Category List", href: "/dashboard/pages/products" },
+          { title: "News list", href: "/dashboard/pages/news" },
+          { title: "Tag List", href: "/dashboard/pages/orders" },
+          { title: "Users", href: "/dashboard/pages/users" }
         ]
       },
       {

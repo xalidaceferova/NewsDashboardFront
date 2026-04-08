@@ -1,53 +1,42 @@
-import { Metadata } from "next";
-import { promises as fs } from "fs";
+"use client"
+
 import Link from "next/link";
 import { PlusIcon } from "@radix-ui/react-icons";
-import path from "path";
-import { generateMeta } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import OrdersDataTable from "./data-table";
+import { useEffect, useState } from "react";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return generateMeta({
-    title: "Orders Page",
-    description:
-      "A list of orders generated using the Tanstack Table. Built with Tailwind CSS, shadcn/ui and Next.js.",
-    canonical: "/pages/orders"
-  });
-}
 
-async function getOrders() {
-  const data = await fs.readFile(
-    path.join(process.cwd(), "app/dashboard/(auth)/pages/orders/data.json")
-  );
 
-  return JSON.parse(data.toString());
-}
-
-export default async function Page() {
-  const orders = await getOrders();
+export default function Page() {
+  const [tags,setTags]=useState([]);
+    useEffect(() => {
+     fetch("http://127.0.0.1:8000/api/tags",{ 
+    cache: "no-store"
+  })
+       .then((response) => response.json()) 
+       .then((result) => {
+         setTags(result.data); 
+       })
+       .catch((error) => {
+         console.error("Xəta:", error); 
+       });
+   }, []);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-row items-center justify-between">
-        <h1 className="text-xl font-bold tracking-tight lg:text-2xl">Orders</h1>
+        <h1 className="text-xl font-bold tracking-tight lg:text-2xl">Tags</h1>
         <Button asChild>
-          <Link href="#">
-            <PlusIcon /> Create Order
+          <Link href="/dashboard/pages/orders/create">
+            <PlusIcon /> Create Tag
           </Link>
         </Button>
       </div>
       <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="overview">All</TabsTrigger>
-          <TabsTrigger value="completed">Completed</TabsTrigger>
-          <TabsTrigger value="processed">Processed</TabsTrigger>
-          <TabsTrigger value="returned">Returned</TabsTrigger>
-          <TabsTrigger value="canceled">Canceled</TabsTrigger>
-        </TabsList>
-        <OrdersDataTable data={orders} />
+        <OrdersDataTable data={tags} />
       </Tabs>
     </div>
   );

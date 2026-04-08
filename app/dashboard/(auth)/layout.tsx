@@ -1,6 +1,7 @@
+
 import React from "react";
 import { cookies } from "next/headers";
-
+import { redirect } from "next/navigation";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/sidebar/app-sidebar";
 import { SiteHeader } from "@/components/layout/header";
@@ -11,10 +12,14 @@ export default async function AuthLayout({
   children: React.ReactNode;
 }>) {
   const cookieStore = await cookies();
+  const token = cookieStore.get("token")?.value;
+  if (!token) {
+    redirect("/dashboard/login/v1");
+  }
   const defaultOpen =
     cookieStore.get("sidebar_state")?.value === "true" ||
     cookieStore.get("sidebar_state") === undefined;
-
+ 
   return (
     <SidebarProvider
       defaultOpen={defaultOpen}

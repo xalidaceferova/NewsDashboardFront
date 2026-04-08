@@ -1,5 +1,4 @@
-import { promises as fs } from "fs";
-import path from "path";
+"use client"
 
 import Link from "next/link";
 import { generateMeta } from "@/lib/utils";
@@ -7,32 +6,38 @@ import { generateMeta } from "@/lib/utils";
 import { PlusCircledIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import UsersDataTable from "./data-table";
+import { useEffect, useState } from "react";
 
-export async function generateMetadata() {
-  return generateMeta({
-    title: "Users List",
-    description:
-      "A list of users generated using the Tanstack Table. Built with Tailwind CSS, Shadcn UI and Next.js.",
-    canonical: "/pages/users"
-  });
-}
 
-async function getUsers() {
-  const data = await fs.readFile(
-    path.join(process.cwd(), "app/dashboard/(auth)/pages/users/data.json")
-  );
-  return JSON.parse(data.toString());
-}
 
-export default async function Page() {
-  const users = await getUsers();
+
+
+export default  function Page() {
+ const [users,setUsers]=useState([])
+ 
+  useEffect(() => {
+      fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/index`)
+        .then((response) => response.json()) 
+        .then((result) => {
+         if (result && result.data) {
+         setUsers(result.data);
+         console.log(result.data)
+       } else {
+         console.error("Data format is unexpected:", result);
+       }
+        })
+        .catch((error) => {
+          console.error("Xəta:", error); 
+        });
+    }, []);
+
 
   return (
     <>
       <div className="flex items-center justify-between space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">Users</h1>
         <Button asChild>
-          <Link href="#">
+          <Link href="/dashboard/pages/users/create">
             <PlusCircledIcon /> Add New User
           </Link>
         </Button>

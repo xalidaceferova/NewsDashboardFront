@@ -198,3 +198,16 @@
     @apply bg-black/20! backdrop-blur-sm;
   }
 }
+
+
+.news-content-display strong, 
+.news-content-display b {
+  font-weight: 700 !important;
+  display: inline;
+}
+
+.news-content-display em, 
+.news-content-display i {
+  font-style: italic !important;
+  display: inline;
+}

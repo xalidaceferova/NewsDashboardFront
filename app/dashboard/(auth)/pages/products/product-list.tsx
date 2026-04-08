@@ -60,21 +60,47 @@ import {
   SelectTrigger,
   SelectValue
 } from "@/components/ui/select";
+import Link from "next/link";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 export type Product = {
   id: number;
-  name?: string;
-  image?: string;
-  description?: string;
-  category?: string;
-  sku?: string;
-  stock?: string;
-  price?: string;
-  rating?: string;
-  status: "active" | "out-of-stock" | "closed-for-sale";
+  title?: string;
 };
 
-export const columns: ColumnDef<Product>[] = [
+
+
+export default function ProductList({data}:{ data: Product[] }) {
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+  const [rowSelection, setRowSelection] = React.useState({});
+  const router = useRouter();
+
+  async function  handleDelete(id:number){
+    await fetch(`http://127.0.0.1:8000/api/category/${id}/delete`, {
+          method: "DELETE",
+          body: JSON.stringify(data),
+        })
+        .then(response => response.json())  
+        .then(data => {
+          window.location.href = "/dashboard/pages/products";
+           toast("You submitted the following values:", {
+              description: (
+                <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4">
+                  <code className="text-white">{JSON.stringify(data.message, null, 2)}</code>
+                </pre>
+              )
+            });
+           
+        })
+        .catch(error => {
+          console.error('Error:', error);
+        });
+   }
+
+ const columns: ColumnDef<Product>[] = [
   {
     id: "select",
     header: ({ table }) => (
@@ -97,130 +123,24 @@ export const columns: ColumnDef<Product>[] = [
     enableHiding: false
   },
   {
-    accessorKey: "name",
+    accessorKey: "title",
     header: ({ column }) => {
       return (
         <Button
           className="-ml-3"
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
-          Product Name
+          Category Name
           <ArrowUpDown className="size-3" />
         </Button>
-      );
-    },
-    cell: ({ row }) => (
-      <div className="flex items-center gap-4">
-        <figure className="rounded-lg border">
-          <Image
-            src={`/images${row.original.image}`}
-            width={48}
-            height={48}
-            unoptimized
-            alt="..."
-          />
-        </figure>
-        <div className="capitalize">{row.getValue("name")}</div>
-      </div>
-    )
-  },
-  {
-    accessorKey: "price",
-    header: ({ column }) => {
-      return (
-        <Button
-          className="-ml-3"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
-          Price
-          <ArrowUpDown className="size-3" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => row.getValue("price")
-  },
-  {
-    accessorKey: "category",
-    header: ({ column }) => {
-      return (
-        <Button
-          className="-ml-3"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
-          Category
-          <ArrowUpDown className="size-3" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => <div className="capitalize">{row.getValue("category")}</div>
-  },
-  {
-    accessorKey: "stock",
-    header: ({ column }) => {
-      return (
-        <Button
-          className="-ml-3"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
-          Stock
-          <ArrowUpDown className="size-3" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => row.getValue("stock")
-  },
-  {
-    accessorKey: "sku",
-    header: "SKU",
-    cell: ({ row }) => row.getValue("sku")
-  },
-  {
-    accessorKey: "rating",
-    header: "Rating",
-    cell: ({ row }) => (
-      <div className="flex items-center gap-1">
-        <Star className="size-4 fill-orange-400 text-orange-400" /> {row.getValue("rating")}
-      </div>
-    )
-  },
-  {
-    accessorKey: "status",
-    header: ({ column }) => {
-      return (
-        <Button
-          className="-ml-3"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
-          Status
-          <ArrowUpDown className="size-3" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const status = row.original.status;
-
-      const statusMap = {
-        active: "success",
-        "out-of-stock": "warning",
-        "closed-for-sale": "destructive",
-        completed: "success"
-      } as const;
-
-      const statusClass = statusMap[status] ?? "default";
-
-      return (
-        <div>
-          <Badge variant={statusClass} className="capitalize">
-            {status.replaceAll("-", " ")}
-          </Badge>
-        </div>
-      );
+      )
     }
   },
   {
     id: "actions",
     enableHiding: false,
     cell: ({ row }) => {
+      const category = row.original;
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -232,22 +152,20 @@ export const columns: ColumnDef<Product>[] = [
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>View details</DropdownMenuItem>
-            <DropdownMenuItem>Edit</DropdownMenuItem>
-            <DropdownMenuItem>Copy ID</DropdownMenuItem>
-            <DropdownMenuItem>Delete</DropdownMenuItem>
+           
+          <Link href={`/dashboard/pages/products/${category.id}`}>
+              Edit
+            </Link>
+            
+            <DropdownMenuItem>
+              <button onClick={()=>handleDelete(category.id)}>Delete</button>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       );
     }
   }
 ];
-
-export default function ProductList({ data }: { data: Product[] }) {
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
 
   const table = useReactTable({
     data,
@@ -313,84 +231,7 @@ export default function ProductList({ data }: { data: Product[] }) {
   const Filters = () => {
     return (
       <>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline">
-              <PlusCircle />
-              Status
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-52 p-0">
-            <Command>
-              <CommandInput placeholder="Status" className="h-9" />
-              <CommandList>
-                <CommandEmpty>No status found.</CommandEmpty>
-                <CommandGroup>
-                  {statuses.map((status) => (
-                    <CommandItem
-                      key={status.value}
-                      value={status.value}
-                      onSelect={(currentValue) => {
-                        // setValue(currentValue === value ? "" : currentValue);
-                        // setOpen(false);
-                      }}>
-                      <div className="flex items-center space-x-3 py-1">
-                        <Checkbox id={status.value} />
-                        <label
-                          htmlFor={status.value}
-                          className="leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                          {status.label}
-                        </label>
-                      </div>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline">
-              <PlusCircle />
-              Category
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-52 p-0">
-            <Command>
-              <CommandInput placeholder="Category" className="h-9" />
-              <CommandList>
-                <CommandEmpty>No category found.</CommandEmpty>
-                <CommandGroup>
-                  {categories.map((category) => (
-                    <CommandItem key={category.value} value={category.label}>
-                      <div className="flex items-center space-x-3 py-1">
-                        <Checkbox id={category.value} />
-                        <label
-                          htmlFor={category.value}
-                          className="leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                          {category.label}
-                        </label>
-                      </div>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-        <Select defaultValue="all">
-          <SelectTrigger className="w-52 lg:w-auto">
-            <span className="text-muted-foreground text-sm">Price:</span>
-            <SelectValue placeholder="Select a product" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">$100-$200</SelectItem>
-            <SelectItem value="in-stock">$200-$300</SelectItem>
-            <SelectItem value="low-stock">$300-$400</SelectItem>
-            <SelectItem value="archived">$400-$500</SelectItem>
-          </SelectContent>
-        </Select>
+
       </>
     );
   };
@@ -401,8 +242,8 @@ export default function ProductList({ data }: { data: Product[] }) {
         <div className="flex gap-2">
           <Input
             placeholder="Search products..."
-            value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
-            onChange={(event) => table.getColumn("name")?.setFilterValue(event.target.value)}
+            value={(table.getColumn("title")?.getFilterValue() as string) ?? ""}
+            onChange={(event) => table.getColumn("title")?.setFilterValue(event.target.value)}
             className="max-w-sm"
           />
           <div className="hidden gap-2 md:flex">

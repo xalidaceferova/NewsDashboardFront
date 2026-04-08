@@ -18,14 +18,6 @@ import {
 import { ArrowUpDown, Columns, FilterIcon, MoreHorizontal, PlusCircle } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList
-} from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -45,27 +37,48 @@ import {
   TableHeader,
   TableRow
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+
 import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { toast } from "sonner";
 
-export type Order = {
+export type Tag = {
   id: number;
-  product_name: string;
-  image: string;
-  customer: Customer;
-  price?: string;
-  status: "active" | "transportation" | "pending" | "completed" | "cancel";
-  date?: string;
-  type?: string;
-};
-
-export type Customer = {
   name?: string;
-  email?: string;
+  slug: string;
 };
 
-export const columns: ColumnDef<Order>[] = [
+
+
+
+export default function OrdersDataTable({ data }: { data: Tag[] }) {
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+  const [rowSelection, setRowSelection] = React.useState({});
+
+   async function  handleDelete(id:string){
+      await fetch(`http://127.0.0.1:8000/api/tags/${id}/delete`, {
+            method: "DELETE",
+            body: JSON.stringify(data),
+          })
+          .then(response => response.json())  
+          .then(data => {
+             window.location.href = "/dashboard/pages/orders";
+             toast("You submitted the following values:", {
+                description: (
+                  <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4">
+                    <code className="text-white">{JSON.stringify(data.message, null, 2)}</code>
+                  </pre>
+                )
+              });
+            
+          })
+          .catch(error => {
+            console.error('Error:', error);
+          });
+     }
+
+     const columns: ColumnDef<Tag>[] = [
   {
     id: "select",
     header: ({ table }) => (
@@ -99,111 +112,38 @@ export const columns: ColumnDef<Order>[] = [
     )
   },
   {
-    accessorKey: "product_name",
-    header: "Product",
-    cell: ({ row }) => (
+    accessorKey: "name",
+    header: "Tags",
+    cell: ({ row }) => {
+    const tag = row.original; // Bütün məhsul obyekti buradadır
+    return (
       <div className="flex items-center gap-4">
-        <Image
-          src={`/images${row.original.image}`}
-          width={40}
-          height={40}
-          className="size-10 rounded-md lg:size-12"
-          unoptimized
-          alt="..."
-        />
-        {row.getValue("product_name")}
+        {tag.name || "Adsız məhsul"}
       </div>
-    )
+    );
+  }
   },
   {
-    accessorKey: "price",
+    accessorKey: "slug",
     header: ({ column }) => {
       return (
         <Button
           className="-ml-3"
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
-          Price
+          slug
           <ArrowUpDown className="size-3" />
         </Button>
       );
     },
-    cell: ({ row }) => row.getValue("price")
+    cell: ({ row }) => row.getValue("slug")
   },
-  {
-    accessorKey: "customer",
-    header: "Customer",
-    cell: ({ row }) => {
-      const customer = row.original.customer;
 
-      return (
-        <div className="space-y-1">
-          <div className="font-semibold">{customer.name}</div>
-          <div className="text-muted-foreground">{customer.email}</div>
-        </div>
-      );
-    }
-  },
-  {
-    accessorKey: "date",
-    header: ({ column }) => {
-      return (
-        <Button
-          className="-ml-3"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
-          Date
-          <ArrowUpDown className="size-3" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => row.getValue("date")
-  },
-  {
-    accessorKey: "type",
-    header: "Type",
-    cell: ({ row }) => <div className="capitalize">{row.getValue("type")}</div>
-  },
-  {
-    accessorKey: "status",
-    header: ({ column }) => {
-      return (
-        <Button
-          className="-ml-3"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
-          Status
-          <ArrowUpDown className="size-3" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const status = row.original.status;
-
-      const statusMap = {
-        active: "success",
-        transportation: "info",
-        pending: "warning",
-        cancel: "destructive",
-        completed: "success",
-        delivered: "success"
-      } as const;
-
-      const statusClass = statusMap[status] ?? "secondary";
-
-      return (
-        <div>
-          <Badge variant={statusClass} className="capitalize">
-            {status.replaceAll("-", " ")}
-          </Badge>
-        </div>
-      );
-    }
-  },
   {
     id: "actions",
     enableHiding: false,
     cell: ({ row }) => {
+      const tag = row.original;
       return (
         <div className="text-end">
           <DropdownMenu>
@@ -216,9 +156,15 @@ export const columns: ColumnDef<Order>[] = [
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Actions</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Order Details</DropdownMenuItem>
-              <DropdownMenuItem>Edit</DropdownMenuItem>
-              <DropdownMenuItem>Delete</DropdownMenuItem>
+              <DropdownMenuItem>
+                  <Link href={`/dashboard/pages/orders/${tag.slug}`}>
+                       Edit
+                   </Link>
+                            
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                 <button onClick={()=>handleDelete(tag.slug)}>Delete</button>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -226,12 +172,6 @@ export const columns: ColumnDef<Order>[] = [
     }
   }
 ];
-
-export default function OrdersDataTable({ data }: { data: Order[] }) {
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
 
   const table = useReactTable({
     data,
@@ -252,126 +192,19 @@ export default function OrdersDataTable({ data }: { data: Order[] }) {
     }
   });
 
-  const statuses = [
-    {
-      value: "pending",
-      label: "Pending"
-    },
-    {
-      value: "completed",
-      label: "Completed"
-    },
-    {
-      value: "shipped",
-      label: "Shipped"
-    },
-    {
-      value: "delivered",
-      label: "Delivered"
-    }
-  ];
 
-  const categories = [
-    {
-      value: "beauty",
-      label: "Beauty"
-    },
-    {
-      value: "technology",
-      label: "Technology"
-    },
-    {
-      value: "toys",
-      label: "Toys"
-    },
-    {
-      value: "food",
-      label: "Food"
-    },
-    {
-      value: "home-appliances",
-      label: "Home Appliances"
-    }
-  ];
-
-  const Filters = () => {
-    return (
-      <>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline">
-              <PlusCircle />
-              Status
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-52 p-0">
-            <Command>
-              <CommandInput placeholder="Status" className="h-9" />
-              <CommandList>
-                <CommandEmpty>No status found.</CommandEmpty>
-                <CommandGroup>
-                  {statuses.map((status) => (
-                    <CommandItem key={status.value} value={status.value}>
-                      <div className="flex items-center space-x-3 py-1">
-                        <Checkbox id={status.value} />
-                        <label
-                          htmlFor={status.value}
-                          className="leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                          {status.label}
-                        </label>
-                      </div>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline">
-              <PlusCircle />
-              Category
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-52 p-0">
-            <Command>
-              <CommandInput placeholder="Category" className="h-9" />
-              <CommandList>
-                <CommandEmpty>No category found.</CommandEmpty>
-                <CommandGroup>
-                  {categories.map((category) => (
-                    <CommandItem key={category.value} value={category.value}>
-                      <div className="flex items-center space-x-3 py-1">
-                        <Checkbox id={category.value} />
-                        <label
-                          htmlFor={category.value}
-                          className="leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                          {category.label}
-                        </label>
-                      </div>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-      </>
-    );
-  };
 
   return (
     <div className="space-y-6">
       <div className="flex gap-3">
         <Input
           placeholder="Search orders..."
-          value={(table.getColumn("product_name")?.getFilterValue() as string) ?? ""}
-          onChange={(event) => table.getColumn("product_name")?.setFilterValue(event.target.value)}
+          value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
+          onChange={(event) => table.getColumn("name")?.setFilterValue(event.target.value)}
           className="md:max-w-sm"
         />
         <div className="hidden gap-2 md:flex">
-          <Filters />
+         
         </div>
         {/*filter for mobile*/}
         <div className="inline md:hidden">
@@ -383,7 +216,7 @@ export default function OrdersDataTable({ data }: { data: Order[] }) {
             </PopoverTrigger>
             <PopoverContent className="w-60 p-4">
               <div className="grid space-y-2">
-                <Filters />
+               
               </div>
             </PopoverContent>
           </Popover>

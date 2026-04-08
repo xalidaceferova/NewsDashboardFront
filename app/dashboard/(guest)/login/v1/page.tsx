@@ -1,22 +1,51 @@
+'use client'
 import Link from "next/link";
 import Image from "next/image";
 import { GithubIcon } from "lucide-react";
 import { generateMeta } from "@/lib/utils";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useState } from "react";
+import { useRouter } from 'next/navigation';
 
-export function generateMetadata() {
-  return generateMeta({
-    title: "Login Page",
-    description:
-      "A login form with email and password. There's an option to login with Google and a link to sign up if you don't have an account.",
-    canonical: "/login/v1"
-  });
-}
 
 export default function Page() {
+  const [user,setUser]=useState({})
+  const [error,setError]=useState("")
+  const [formerror,setFormError]=useState("")
+  const router=useRouter()
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>){
+      const {name,value}=e.target
+     setUser({...user,[name]:value})
+  }
+  const handleSubmit=async(e: React.FormEvent<HTMLFormElement>)=>{
+     e.preventDefault()
+
+ await fetch("http://127.0.0.1:8000/api/login", {
+  method: "POST",
+  headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify(user),
+})
+.then(response => response.json())  
+.then(data => {
+  if (data?.data?.token) {
+    const token=data.data.token
+    const user=data.data.user
+      localStorage.setItem("token",token);
+      localStorage.setItem("user",JSON.stringify(user));
+      document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`;
+      router.push('/dashboard/default');
+    } else {
+      setError("Token tapilmadi!");
+    }
+})
+.catch(error => {
+  console.error('Error:', error);
+  setFormError(error)
+});
+    }
+
   return (
     <div className="flex pb-8 lg:h-screen lg:pb-0">
       <div className="hidden w-1/2 bg-gray-100 lg:block">
@@ -37,7 +66,7 @@ export default function Page() {
             <p className="text-muted-foreground mt-2 text-sm">Please sign in to your account</p>
           </div>
 
-          <form className="mt-8 space-y-6">
+          <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
             <div className="space-y-4">
               <div>
                 <Label htmlFor="email" className="sr-only">
@@ -51,6 +80,7 @@ export default function Page() {
                   required
                   className="w-full"
                   placeholder="Email address"
+                  onChange={handleChange}
                 />
               </div>
               <div>
@@ -65,6 +95,7 @@ export default function Page() {
                   required
                   className="w-full"
                   placeholder="Password"
+                  onChange={handleChange}
                 />
               </div>
               <div className="text-end">
@@ -80,6 +111,8 @@ export default function Page() {
               <Button type="submit" className="w-full">
                 Sign in
               </Button>
+              {error }
+              {formerror}
             </div>
           </form>
 

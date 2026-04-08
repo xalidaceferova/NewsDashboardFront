@@ -13,7 +13,7 @@ import {
   getSortedRowModel,
   useReactTable
 } from "@tanstack/react-table";
-import { ArrowUpDown, Columns, MoreHorizontal, PlusCircle } from "lucide-react";
+import { ArrowUpDown, Columns, Edit3Icon, MoreHorizontal, PlusCircle, Trash2Icon } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -30,6 +30,8 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -45,10 +47,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { generateAvatarFallback } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 export type User = {
   id: number;
-  firstName: string;
+  name: string;
+  roles: string;
   lastName: string;
   image: string;
   country: string;
@@ -56,7 +62,59 @@ export type User = {
   plan_name: string;
 };
 
-export const columns: ColumnDef<User>[] = [
+
+
+export default function UsersDataTable({ data }: { data: User[] }) {
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+  const [rowSelection, setRowSelection] = React.useState({});
+   const [userPermissions, setUserPermissions] = React.useState([])
+  const router = useRouter();
+  const[roles,setRoles]=React.useState([])
+
+
+   React.useEffect(()=>{
+         fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/role/index`)
+          .then((response) => response.json()) 
+          .then((result) => {
+           if (result && result.data) {
+            setRoles(result.data)
+          
+         } else {
+           console.error("Data format is unexpected:", result);
+         }
+          })
+          .catch((error) => {
+            console.error("Xəta:", error); 
+          });
+      },[])
+
+
+       async function  handleDelete(id:number){
+            await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/${id}/delete`, {
+                  method: "DELETE",
+                  body: JSON.stringify(data),
+                })
+                .then(response => response.json())  
+                .then(data => {
+                   window.location.href = "/dashboard/pages/users";
+                   toast("You submitted the following values:", {
+                      description: (
+                        <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4">
+                          <code className="text-white">{JSON.stringify(data.message, null, 2)}</code>
+                        </pre>
+                      )
+                    });
+                  
+                })
+                .catch(error => {
+                  console.error('Error:', error);
+                });
+           }
+
+
+ const columns: ColumnDef<User>[] = [
   {
     id: "select",
     header: ({ table }) => (
@@ -92,7 +150,7 @@ export const columns: ColumnDef<User>[] = [
     )
   },
   {
-    accessorKey: "role",
+    accessorKey: "roles",
     header: ({ column }) => {
       return (
         <Button
@@ -104,22 +162,7 @@ export const columns: ColumnDef<User>[] = [
         </Button>
       );
     },
-    cell: ({ row }) => row.getValue("role")
-  },
-  {
-    accessorKey: "plan_name",
-    header: ({ column }) => {
-      return (
-        <Button
-          className="-ml-3"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
-          Plan
-          <ArrowUpDown />
-        </Button>
-      );
-    },
-    cell: ({ row }) => row.getValue("plan_name")
+    cell: ({ row }) => row.getValue("roles")
   },
   {
     accessorKey: "email",
@@ -136,56 +179,12 @@ export const columns: ColumnDef<User>[] = [
     },
     cell: ({ row }) => row.getValue("email")
   },
-  {
-    accessorKey: "country",
-    header: ({ column }) => {
-      return (
-        <Button
-          className="-ml-3"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
-          Country
-          <ArrowUpDown />
-        </Button>
-      );
-    },
-    cell: ({ row }) => row.getValue("country")
-  },
-  {
-    accessorKey: "status",
-    header: ({ column }) => {
-      return (
-        <Button
-          className="-ml-3"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}>
-          Status
-          <ArrowUpDown />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const status = row.original.status;
 
-      const statusMap = {
-        active: "success",
-        inactive: "destructive",
-        pending: "warning"
-      } as const;
-
-      const statusClass = statusMap[status] ?? "outline";
-
-      return (
-        <Badge variant={statusClass} className="capitalize">
-          {status.replace("-", " ")}
-        </Badge>
-      );
-    }
-  },
   {
     id: "actions",
     enableHiding: false,
     cell: ({ row }) => {
+      const user=row.original
       return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -195,8 +194,29 @@ export const columns: ColumnDef<User>[] = [
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem>View user</DropdownMenuItem>
-            <DropdownMenuItem>Delete</DropdownMenuItem>
+             <DropdownMenuLabel>Actions</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+            {
+              hasEditPermission && (
+             <DropdownMenuItem>
+              <Link className="flex gap-1.5" href={`/dashboard/pages/users/${user.id}`}>
+                      <Edit3Icon />
+                         Edit
+                       </Link>  
+              </DropdownMenuItem>
+              )
+            }
+
+
+            {
+              userPermissions.includes("user-delete") && (
+                <DropdownMenuItem>
+                <button className="flex gap-1.5" onClick={()=>handleDelete(user.id)}>  <Trash2Icon /> Delete</button>
+             </DropdownMenuItem>
+              )
+            }
+            
+             
           </DropdownMenuContent>
         </DropdownMenu>
       );
@@ -204,11 +224,6 @@ export const columns: ColumnDef<User>[] = [
   }
 ];
 
-export default function UsersDataTable({ data }: { data: User[] }) {
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
 
   const table = useReactTable({
     data,
@@ -229,66 +244,17 @@ export default function UsersDataTable({ data }: { data: User[] }) {
     }
   });
 
-  const statuses = [
-    {
-      value: "active",
-      label: "Active"
-    },
-    {
-      value: "inactive",
-      label: "Inactive"
-    },
-    {
-      value: "pending",
-      label: "Pending"
-    }
-  ];
+    const [isClient, setIsClient] = React.useState(false);
+  
+    React.useEffect(() => {
+      setIsClient(true);
+      const data = JSON.parse(localStorage.getItem("user") || "{}")
+      setUserPermissions(data.permissions || [])
+    }, []);
+    const hasEditPermission = userPermissions.includes("user-edit")
+  
+    if (!isClient) return null;
 
-  const plans = [
-    {
-      value: "basic",
-      label: "Basic"
-    },
-    {
-      value: "team",
-      label: "Team"
-    },
-    {
-      value: "enterprise",
-      label: "Enterprise"
-    }
-  ];
-
-  const roles = [
-    {
-      value: "construction-foreman",
-      label: "Construction Foreman"
-    },
-    {
-      value: "project-manager",
-      label: "Project Manager"
-    },
-    {
-      value: "surveyor",
-      label: "Surveyor"
-    },
-    {
-      value: "architect",
-      label: "Architect"
-    },
-    {
-      value: "subcontractor",
-      label: "Subcontractor"
-    },
-    {
-      value: "electrician",
-      label: "Electrician"
-    },
-    {
-      value: "estimator",
-      label: "Estimator"
-    }
-  ];
 
   return (
     <div className="w-full">
@@ -300,66 +266,8 @@ export default function UsersDataTable({ data }: { data: User[] }) {
             onChange={(event) => table.getColumn("name")?.setFilterValue(event.target.value)}
             className="max-w-sm"
           />
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline">
-                <PlusCircle />
-                Status
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-52 p-0">
-              <Command>
-                <CommandInput placeholder="Status" className="h-9" />
-                <CommandList>
-                  <CommandEmpty>No status found.</CommandEmpty>
-                  <CommandGroup>
-                    {statuses.map((status) => (
-                      <CommandItem key={status.value} value={status.value}>
-                        <div className="flex items-center space-x-3 py-1">
-                          <Checkbox id={status.value} />
-                          <label
-                            htmlFor={status.value}
-                            className="leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                            {status.label}
-                          </label>
-                        </div>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline">
-                <PlusCircle />
-                Plan
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-52 p-0">
-              <Command>
-                <CommandInput placeholder="Plan" className="h-9" />
-                <CommandList>
-                  <CommandEmpty>No plan found.</CommandEmpty>
-                  <CommandGroup>
-                    {plans.map((plan) => (
-                      <CommandItem key={plan.value} value={plan.value}>
-                        <div className="flex items-center space-x-3 py-1">
-                          <Checkbox id={plan.value} />
-                          <label
-                            htmlFor={plan.value}
-                            className="leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                            {plan.label}
-                          </label>
-                        </div>
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
+
+
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline">
@@ -375,18 +283,17 @@ export default function UsersDataTable({ data }: { data: User[] }) {
                   <CommandGroup>
                     {roles.map((role) => (
                       <CommandItem
-                        key={role.value}
-                        value={role.value}
+                        key={role.id}
+                        value={role.name}
                         onSelect={(currentValue) => {
-                          // setValue(currentValue === value ? "" : currentValue);
-                          // setOpen(false);
+                          router.push(`/dashboard/pages/users/roles/${role.id}`);
                         }}>
                         <div className="flex items-center space-x-3 py-1">
-                          <Checkbox id={role.value} />
+                          <Checkbox id={role.id} />
                           <label
-                            htmlFor={role.value}
+                            htmlFor={role.name}
                             className="leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                            {role.label}
+                            {role.name}
                           </label>
                         </div>
                       </CommandItem>
